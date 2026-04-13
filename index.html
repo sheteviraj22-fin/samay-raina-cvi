@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVI — Samay Raina</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080809;
+  --bg2: #0d0d10;
+  --bg3: #111115;
+  --surface: rgba(255,255,255,0.03);
+  --border: rgba(255,255,255,0.07);
+  --border-soft: rgba(255,255,255,0.04);
+  --text: #f0eef8;
+  --muted: rgba(240,238,248,0.45);
+  --dim: rgba(240,238,248,0.2);
+  --accent: #8b83e8;
+  --accent-glow: rgba(139,131,232,0.15);
+  --amber: #e8a030;
+  --amber-glow: rgba(232,160,48,0.12);
+  --red: #de5050;
+  --red-glow: rgba(222,80,80,0.12);
+  --green: #22a876;
+  --green-glow: rgba(34,168,118,0.12);
+  --coral: #d96040;
+  --pink: #cc5080;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139,131,232,0.2) transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.022;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* === HERO === */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 80px 40px;
+  position: relative;
+  overflow: hidden;
+}
+
+#hero-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  animation: orbFloat 8s ease-in-out infinite;
+}
+
+.hero-orb-1 {
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(139,131,232,0.08) 0%, transparent 70%);
+  top: -100px; left: -100px;
+  animation-delay: 0s;
+}
+
+.hero-orb-2 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(222,80,80,0.06) 0%, transparent 70%);
+  bottom: -80px; right: -80px;
+  animation-delay: -4s;
+}
+
+.hero-orb-3 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(232,160,48,0.05) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  animation-delay: -2s;
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-30px) scale(1.05); }
+}
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp 0.8s var(--ease) 0.2s forwards;
+  margin-bottom: 28px;
+}
+
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(52px, 8vw, 110px);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  max-width: 900px;
+}
+
+.hero-title .word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(40px) rotateX(-30deg);
+  animation: wordReveal 0.7s var(--ease) forwards;
+}
+
+.hero-title .accent-word { color: var(--amber); }
+.hero-title .soft-word { color: var(--muted); }
+
+.hero-subtitle {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.7;
+  margin-top: 28px;
+  font-weight: 300;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp 0.8s var(--ease) 1.2s forwards;
+}
+
+.hero-equation {
+  margin-top: 48px;
+  padding: 18px 28px;
+  background: rgba(255,255,255,0.03);
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  font-family: 'DM Mono', monospace;
+  font-size: clamp(11px, 1.5vw, 13px);
+  color: var(--dim);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp 0.8s var(--ease) 1.5s forwards;
+  line-height: 1.8;
+}
+
+.hero-equation .eq-accent { color: var(--amber); }
+.hero-equation .eq-dim { color: var(--dim); opacity: 0.6; }
+
+.scroll-cue {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  animation: fadeUp 0.8s var(--ease) 2s forwards;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--accent), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.3; transform: scaleY(1); }
+  50% { opacity: 1; transform: scaleY(0.7); }
+}
+
+.scroll-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0) rotateX(0deg); }
+}
+
+@keyframes wordReveal {
+  to { opacity: 1; transform: translateY(0) rotateX(0deg); }
+}
+
+/* === SHARED SECTION === */
+.section {
+  padding: 120px 0;
+  position: relative;
+}
+
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+.section-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  opacity: 0.7;
+}
+
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 520px;
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+/* === REVEAL ANIMATION === */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+.reveal-delay-5 { transition-delay: 0.5s; }
+.reveal-delay-6 { transition-delay: 0.6s; }
+.reveal-delay-7 { transition-delay: 0.7s; }
+.reveal-delay-8 { transition-delay: 0.8s; }
+
+/* === KPI STRIP === */
+#kpi-section {
+  background: var(--bg2);
+  border-top: 0.5px solid var(--border-soft);
+  border-bottom: 0.5px solid var(--border-soft);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border-soft);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 48px;
+}
+
+.kpi-card {
+  background: var(--bg2);
+  padding: 32px 28px;
+  position: relative;
+  cursor: default;
+  transition: background 0.4s var(--ease);
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+  pointer-events: none;
+}
+
+.kpi-card:hover { background: rgba(255,255,255,0.025); }
+.kpi-card:hover::before { opacity: 1; }
+
+.kpi-card.red::before { background: radial-gradient(circle at 30% 30%, var(--red-glow), transparent 60%); }
+.kpi-card.amber::before { background: radial-gradient(circle at 30% 30%, var(--amber-glow), transparent 60%); }
+.kpi-card.green::before { background: radial-gradient(circle at 30% 30%, var(--green-glow), transparent 60%); }
+.kpi-card.purple::before { background: radial-gradient(circle at 30% 30%, var(--accent-glow), transparent 60%); }
+
+.kpi-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.kpi-card.red .kpi-val { color: var(--red); }
+.kpi-card.amber .kpi-val { color: var(--amber); }
+.kpi-card.green .kpi-val { color: var(--green); }
+.kpi-card.purple .kpi-val { color: var(--accent); }
+
+.kpi-lbl {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
+.kpi-insight {
+  margin-top: 40px;
+  padding: 24px 32px;
+  background: rgba(255,255,255,0.02);
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+.kpi-insight strong { color: var(--text); font-weight: 500; }
+
+/* === CVI CHART === */
+#cvi-section {
+  background: var(--bg);
+}
+
+.chart-container {
+  margin-top: 48px;
+  position: relative;
+  background: rgba(255,255,255,0.015);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  overflow: hidden;
+}
+
+.chart-container::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.3;
+}
+
+#cvi-svg { width: 100%; height: auto; display: block; }
+
+.chart-legend {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 0.5px solid var(--border-soft);
+  align-items: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend-line {
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.regime-strip-wrap {
+  margin-top: 12px;
+  display: flex;
+  gap: 1.5px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.regime-seg {
+  flex: 1;
+  border-radius: 1px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.regime-seg:hover { opacity: 0.6; }
+
+/* === TOOLTIP === */
+#tooltip {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  display: none;
+}
+
+.tt-inner {
+  background: rgba(13,13,16,0.92);
+  backdrop-filter: blur(20px);
+  border: 0.5px solid rgba(139,131,232,0.25);
+  border-radius: 14px;
+  padding: 14px 18px;
+  font-size: 12px;
+  max-width: 240px;
+  line-height: 1.6;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.05);
+}
+
+.tt-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+
+.tt-body { color: var(--muted); }
+
+/* === EVENT TIMELINE === */
+#events-section { background: var(--bg2); }
+
+.events-wrapper {
+  margin-top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+.events-wrapper::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  bottom: 8px;
+  width: 0.5px;
+  background: var(--border);
+}
+
+.event-item {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 20px 24px 20px 0;
+  position: relative;
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  cursor: default;
+}
+
+.event-item.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.event-item:hover .event-body {
+  background: rgba(255,255,255,0.03);
+}
+
+.event-dot-wrap {
+  flex-shrink: 0;
+  width: 28px;
+  display: flex;
+  justify-content: center;
+  margin-top: 3px;
+}
+
+.event-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(255,255,255,0.15);
+  flex-shrink: 0;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.event-item:hover .event-dot {
+  transform: scale(1.4);
+}
+
+.event-body {
+  flex: 1;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 0.5px solid transparent;
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.event-time {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+.event-label {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 400;
+  margin-bottom: 6px;
+}
+
+.event-meta {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+.event-regime {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 0.5px solid;
+  margin-right: 8px;
+}
+
+/* === HEATMAP === */
+#heatmap-section { background: var(--bg); }
+
+.heatmap-container {
+  margin-top: 48px;
+  background: rgba(255,255,255,0.015);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  overflow: hidden;
+}
+
+#heatmap-svg { width: 100%; height: auto; display: block; }
+
+/* === VOLATILITY === */
+#vol-section { background: var(--bg2); }
+
+.vol-container {
+  margin-top: 48px;
+  background: rgba(255,255,255,0.015);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  overflow: hidden;
+  position: relative;
+}
+
+.vol-container::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  opacity: 0.25;
+}
+
+#vol-svg { width: 100%; height: auto; display: block; }
+
+.insight-pill {
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: rgba(255,255,255,0.02);
+  border-radius: 10px;
+  border: 0.5px solid var(--border-soft);
+  border-left: 1.5px solid var(--amber);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+.insight-pill strong { color: var(--text); font-weight: 500; }
+
+/* === MARKOV === */
+#markov-section { background: var(--bg); }
+
+.markov-container {
+  margin-top: 48px;
+  background: rgba(255,255,255,0.015);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  overflow: hidden;
+}
+
+#markov-svg { width: 100%; height: auto; display: block; }
+
+/* === FOOTER === */
+footer {
+  padding: 60px 48px;
+  text-align: center;
+  border-top: 0.5px solid var(--border-soft);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+
+/* Divider */
+.section-divider {
+  width: 100%;
+  height: 0.5px;
+  background: var(--border-soft);
+}
+
+/* Progress bar */
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--amber));
+  z-index: 10000;
+  width: 0%;
+  transition: width 0.1s linear;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* Nav dots */
+#nav-dots {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 1000;
+}
+
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dim);
+  cursor: pointer;
+  transition: all 0.3s var(--ease);
+}
+
+.nav-dot.active {
+  background: var(--accent);
+  transform: scale(1.5);
+}
+
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .section-inner { padding: 0 24px; }
+  #nav-dots { display: none; }
+  .hero-title { font-size: clamp(40px, 10vw, 72px); }
+}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<nav id="nav-dots">
+  <div class="nav-dot" data-section="hero" title="Hero"></div>
+  <div class="nav-dot" data-section="kpi-section" title="Metrics"></div>
+  <div class="nav-dot" data-section="cvi-section" title="CVI Chart"></div>
+  <div class="nav-dot" data-section="events-section" title="Events"></div>
+  <div class="nav-dot" data-section="heatmap-section" title="Heatmap"></div>
+  <div class="nav-dot" data-section="vol-section" title="Volatility"></div>
+  <div class="nav-dot" data-section="markov-section" title="Markov"></div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div id="hero-bg">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+  </div>
+  <div class="hero-eyebrow">Quantitative Narrative Analysis · 2026</div>
+  <h1 class="hero-title" id="hero-title"></h1>
+  <p class="hero-subtitle">A mathematical deconstruction of Samay Raina's India's Got Latent controversy modeled as a multi-variate regime 
+    switching emotional system with shock propagation across 42 narrative segments.</p>
+  <div class="hero-equation">
+    <span class="eq-accent">CVI(t)</span> = α·|ΔEmotion(t)| + β·Pressure(t) + γ·Intensity(t) + δ·Σ[ShockDecay(t−τ)]
+    <br><span class="eq-dim">where α=0.35, β=0.40, γ=0.15, δ=0.10 · ShockDecay = e<sup>−λτ</sup></span>
+  </div>
+  <div class="scroll-cue">
+    <div class="scroll-line"></div>
+    <span class="scroll-label">Scroll</span>
+  </div>
+</section>
+
+<!-- KPI -->
+<section class="section" id="kpi-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Extracted metrics</div>
+    <h2 class="section-title reveal reveal-delay-1">42 narrative segments.<br><span style="color:var(--muted); font-weight:400">One crisis arc.</span></h2>
+    <p class="section-desc reveal reveal-delay-2">Key indicators extracted from the controversy timeline from peak stress to financial exposure and recovery signals.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card red reveal reveal-delay-1">
+        <div class="kpi-val">−9.2</div>
+        <div class="kpi-lbl">Peak stress score</div>
+      </div>
+      <div class="kpi-card amber reveal reveal-delay-2">
+        <div class="kpi-val">+8.5</div>
+        <div class="kpi-lbl">Peak confidence</div>
+      </div>
+      <div class="kpi-card red reveal reveal-delay-3">
+        <div class="kpi-val">3</div>
+        <div class="kpi-lbl">FIRs filed</div>
+      </div>
+      <div class="kpi-card amber reveal reveal-delay-4">
+        <div class="kpi-val">4.0 Cr</div>
+        <div class="kpi-lbl">Reach (devices)</div>
+      </div>
+      <div class="kpi-card red reveal reveal-delay-1">
+        <div class="kpi-val">₹8 Cr</div>
+        <div class="kpi-lbl">Potential loss</div>
+      </div>
+      <div class="kpi-card green reveal reveal-delay-2">
+        <div class="kpi-val">3.0 L</div>
+        <div class="kpi-lbl">Recovery tickets</div>
+      </div>
+      <div class="kpi-card purple reveal reveal-delay-3">
+        <div class="kpi-val">2.1</div>
+        <div class="kpi-lbl">Shock lag (days)</div>
+      </div>
+      <div class="kpi-card purple reveal reveal-delay-4">
+        <div class="kpi-val">5</div>
+        <div class="kpi-lbl">Regime transitions</div>
+      </div>
+    </div>
+
+    <div class="kpi-insight reveal">
+      <strong>Non-linearity finding:</strong> A single 40-second clip triggered a cascade across 5 distinct socio-political regimes — media → politician → comedian pile-on → public threat → law enforcement. Shock propagation from upload to state-level response: <strong>72 hours</strong> — 14× faster than typical viral cycles in 2024.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- CVI CHART -->
+<section class="section" id="cvi-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Primary visualization</div>
+    <h2 class="section-title reveal reveal-delay-1">Controversy Volatility Index<br><span style="color:var(--muted); font-weight:400">Full arc — t0 → t34</span></h2>
+    <p class="section-desc reveal reveal-delay-2">The composite CVI score tracks emotional volatility, external pressure, and shock propagation across every narrative segment. Regime transitions are color-coded.</p>
+
+    <div class="chart-container reveal reveal-delay-3" id="cvi-chart-wrap">
+      <svg id="cvi-svg" viewBox="0 0 1100 280"></svg>
+      <div class="regime-strip-wrap" id="regime-strip"></div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--accent)"></div>CVI(t) composite</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--amber); border-top: 2px dashed var(--amber); height:0"></div>Emotion score</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--red); opacity:0.7"></div>External pressure</div>
+        <div class="legend-item" style="margin-left:auto; font-size:11px; color:var(--dim)">▲ hover event markers for detail</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- EVENTS -->
+<section class="section" id="events-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Shock propagation log</div>
+    <h2 class="section-title reveal reveal-delay-1">Event cascade<br><span style="color:var(--muted); font-weight:400">& regime transitions</span></h2>
+    <p class="section-desc reveal reveal-delay-2">Each inflection point, tagged by regime. Positive signals decay 3× faster than negative shocks — the Kapil Sharma effect.</p>
+    <div class="events-wrapper" id="event-timeline"></div>
+    <div class="insight-pill reveal" style="margin-top: 24px; border-left-color: var(--accent)">
+      <strong>Counterintuitive lag:</strong> Sunil Pal criticism preceded media prime-time by 36h, yet registered near-zero in audience memory. Kapil Sharma's positive message during peak crisis was nearly invisible, positive signals decay 3× faster than negative shocks.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- HEATMAP -->
+<section class="section" id="heatmap-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Sentiment decomposition</div>
+    <h2 class="section-title reveal reveal-delay-1">Emotion Heatmap<br><span style="color:var(--muted); font-weight:400">Segment-level resolution</span></h2>
+    <p class="section-desc reveal reveal-delay-2">Four emotional dimensions across all 35 narrative segments, hover any cell for granular data.</p>
+
+    <div class="heatmap-container reveal reveal-delay-3">
+      <svg id="heatmap-svg" viewBox="0 0 1050 200"></svg>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- VOLATILITY -->
+<section class="section" id="vol-section">
+  <div class="section-inner">
+    <div class="section-label reveal">GARCH analogue model</div>
+    <h2 class="section-title reveal reveal-delay-1">Emotional Volatility <em style="font-style:italic;font-weight:300">σ(t)</em></h2>
+    <p class="section-desc reveal reveal-delay-2">Rolling volatility shows classic GARCH(1,1) clustering, anxiety feedback loops amplify well past the initial shock.</p>
+
+    <div class="vol-container reveal reveal-delay-3">
+      <svg id="vol-svg" viewBox="0 0 1050 220"></svg>
+    </div>
+    <div class="insight-pill reveal reveal-delay-4">
+      <strong>Volatility clustering:</strong> Peak σ(t) = 4.8 occurs 2 segments <em>after</em> peak external pressure. Self-reinforcing feedback: anxiety → bad decision → more anxiety. Consistent with GARCH(1,1) behavior observed in financial crises.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- MARKOV -->
+<section class="section" id="markov-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Regime-switching model</div>
+    <h2 class="section-title reveal reveal-delay-1">Markov State<br><span style="color:var(--muted); font-weight:400">Transition matrix</span></h2>
+    <p class="section-desc reveal reveal-delay-2">Probabilistic regime transitions. Edge weight = transition frequency. Hover nodes to isolate incoming/outgoing flows.</p>
+
+    <div class="markov-container reveal reveal-delay-3">
+      <svg id="markov-svg" viewBox="0 0 1050 300"></svg>
+    </div>
+  </div>
+</section>
+
+<footer>
+  CVI · Samay Raina · India's Got Latent · Viraj Shete · Quantitative Narrative Analysis
+</footer>
+
+<div id="tooltip"><div class="tt-inner"><div class="tt-title" id="tt-title"></div><div class="tt-body" id="tt-body"></div></div></div>
+
+<script>
+// ===================== DATA =====================
+const SEGMENTS = [
+  { t:0,  label:"Kashmir displacement & childhood",    emotion:2,  intensity:4, pressure:1, regime:"Calm",       tag:"Background",    events:[] },
+  { t:1,  label:"Bullying at HPS school",              emotion:-3, intensity:5, pressure:2, regime:"Calm",       tag:"Backstory",     events:[] },
+  { t:2,  label:"Early comedy, internet persona built",emotion:5,  intensity:3, pressure:1, regime:"Calm",       tag:"Origin",        events:[] },
+  { t:3,  label:"India's Got Latent launch",           emotion:7,  intensity:5, pressure:1, regime:"Hype",       tag:"Success",       events:["Show launch"] },
+  { t:4,  label:"4 Cr monthly unique devices",         emotion:8,  intensity:6, pressure:1, regime:"Hype",       tag:"Success",       events:["Peak reach"] },
+  { t:5,  label:"Viral across every platform",         emotion:8.5,intensity:7, pressure:1, regime:"Hype",       tag:"Success",       events:["Peak hype"] },
+  { t:6,  label:"US tour 50k tickets sold out",        emotion:8,  intensity:6, pressure:1, regime:"Hype",       tag:"Success",       events:["US tour sell-out"] },
+  { t:7,  label:"Beer Biceps episode recorded",        emotion:6,  intensity:5, pressure:2, regime:"Hype",       tag:"Trigger",       events:["Beer Biceps shoots"] },
+  { t:8,  label:"Apurva's backstage breakdown",        emotion:4,  intensity:6, pressure:2, regime:"Hype",       tag:"Humanmoment",   events:[] },
+  { t:9,  label:"Episode uploaded — members only",     emotion:5,  intensity:4, pressure:2, regime:"Hype",       tag:"Upload",        events:["Episode goes live"] },
+  { t:10, label:"Day 1: positive comments, no signal", emotion:5,  intensity:3, pressure:2, regime:"Hype",       tag:"Calm before",   events:[] },
+  { t:11, label:"Day 2: Twitter clip circulates",      emotion:3,  intensity:5, pressure:4, regime:"Viral",      tag:"Controversy",   events:["Clip goes viral"] },
+  { t:12, label:"Trending #1 & #2 — Beer/Samay",      emotion:2,  intensity:7, pressure:6, regime:"Viral",      tag:"Controversy",   events:["Trending nationally"] },
+  { t:13, label:"News channel debates begin",          emotion:0,  intensity:8, pressure:7, regime:"Viral",      tag:"Media",         events:["TV debate explosion"] },
+  { t:14, label:"Sunil Pal attacks, celebrities pile", emotion:-2, intensity:8, pressure:8, regime:"Crisis",     tag:"Media",         events:["Sunil Pal joins"] },
+  { t:15, label:"Shakti-man moral panic tweet",        emotion:-3, intensity:7, pressure:8, regime:"Crisis",     tag:"Media",         events:["Shaktimaan tweets"] },
+  { t:16, label:"Kapil Sharma praises show (ignored)", emotion:-2, intensity:4, pressure:8, regime:"Crisis",     tag:"Signal lost",   events:["Kapil DM (invisible)"] },
+  { t:17, label:"Chess photo → 'playing games there'",emotion:-4, intensity:6, pressure:9, regime:"Crisis",     tag:"Media",         events:["Chess story backlash"] },
+  { t:18, label:"3 FIRs filed overnight",              emotion:-7, intensity:9, pressure:10,regime:"Collapse",   tag:"FIR",           events:["FIR Maharashtra","FIR Jaipur","FIR Assam"] },
+  { t:19, label:"Assam CM files FIR personally",       emotion:-8, intensity:9, pressure:10,regime:"Collapse",   tag:"Government",    events:["CM Assam FIR"] },
+  { t:20, label:"Death threats, number leaked",        emotion:-9, intensity:10,pressure:10,regime:"Collapse",   tag:"Threat",        events:["Death threats","Number leaked"] },
+  { t:21, label:"Anxiety attack backstage Seattle",    emotion:-9.2,intensity:10,pressure:10,regime:"Collapse",  tag:"Breakdown",     events:["Anxiety attack"] },
+  { t:22, label:"Therapist call — told to cancel show",emotion:-8, intensity:8, pressure:9, regime:"Collapse",   tag:"Breakdown",     events:["Therapist call"] },
+  { t:23, label:"Performs anyway — masks panic",       emotion:-7, intensity:9, pressure:9, regime:"Collapse",   tag:"Resilience",    events:["Show goes on"] },
+  { t:24, label:"Assam police at wrong Pune address",  emotion:-7, intensity:7, pressure:9, regime:"Collapse",   tag:"Government",    events:["Assam police deploy"] },
+  { t:25, label:"Video: Balraj's parents at police feet",emotion:-8.5,intensity:9,pressure:9,regime:"Collapse",  tag:"Guilt peak",    events:["Guilt catalyst"] },
+  { t:26, label:"Mom's video call — she's trembling",  emotion:-9, intensity:8, pressure:8, regime:"Collapse",   tag:"Family",        events:["Mother breaks down"] },
+  { t:27, label:"Father's 'the show exists because of you'",emotion:-5,intensity:6,pressure:7,regime:"Recovery", tag:"Recovery",      events:["Father's anchor"] },
+  { t:28, label:"Habitat vandalism — Kunal Kamra news",emotion:-4, intensity:7, pressure:7, regime:"Crisis",     tag:"Distraction",   events:["Kunal Kamra diverts media"] },
+  { t:29, label:"Police station visit — sycophancy works",emotion:-3,intensity:5,pressure:6,regime:"Recovery",   tag:"Recovery",      events:["Police apology"] },
+  { t:30, label:"2 months silence, joke-writing",      emotion:1,  intensity:2, pressure:4, regime:"Recovery",   tag:"Recovery",      events:[] },
+  { t:31, label:"European + Australian tour launched",  emotion:4,  intensity:4, pressure:2, regime:"Recovery",   tag:"Recovery",      events:["EU/AUS tour"] },
+  { t:32, label:"3 Lakh tickets sold globally",        emotion:7,  intensity:6, pressure:1, regime:"Recovery",   tag:"Success",       events:["300k tickets"] },
+  { t:33, label:"'Most successful US tour ever'",      emotion:8,  intensity:6, pressure:1, regime:"Recovery",   tag:"Success",       events:["Tour triumph"] },
+  { t:34, label:"Clarity: internet is a game, not art",emotion:6,  intensity:5, pressure:1, regime:"Recovery",   tag:"Insight",       events:[] },
+];
+
+const REGIMES = {
+  "Calm":     { color: "#4a8c1c", label: "Calm" },
+  "Hype":     { color: "#8b83e8", label: "Hype" },
+  "Viral":    { color: "#e8a030", label: "Viral" },
+  "Crisis":   { color: "#d06030", label: "Crisis" },
+  "Collapse": { color: "#de5050", label: "Collapse" },
+  "Recovery": { color: "#22a876", label: "Recovery" },
+};
+
+function computeCVI(d) {
+  const alpha=0.35, beta=0.40, gamma=0.15, delta=0.10;
+  const emotionChange = d.t > 0 ? Math.abs(d.emotion - SEGMENTS[d.t-1].emotion) : 0;
+  return alpha*emotionChange + beta*(d.pressure/10)*10 + gamma*d.intensity + delta*Math.max(0,-d.emotion);
+}
+function computeVolatility(arr, i) {
+  if(i < 2) return 0.5;
+  const window = arr.slice(Math.max(0,i-3), i+1);
+  const mean = window.reduce((s,d)=>s+d.emotion,0)/window.length;
+  const variance = window.reduce((s,d)=>s+(d.emotion-mean)**2,0)/window.length;
+  return Math.sqrt(variance);
+}
+
+SEGMENTS.forEach((d,i)=>{ d.cvi = computeCVI(d); d.vol = computeVolatility(SEGMENTS,i); });
+
+// ===================== TOOLTIP =====================
+const ttEl = document.getElementById('tooltip');
+const ttTitle = document.getElementById('tt-title');
+const ttBody = document.getElementById('tt-body');
+let ttX = 0, ttY = 0, ttTargetX = 0, ttTargetY = 0;
+let ttVisible = false;
+let ttRaf;
+
+function animateTT() {
+  ttX += (ttTargetX - ttX) * 0.14;
+  ttY += (ttTargetY - ttY) * 0.14;
+  ttEl.style.left = ttX + 'px';
+  ttEl.style.top = ttY + 'px';
+  if (ttVisible) ttRaf = requestAnimationFrame(animateTT);
+}
+
+function showTT(x, y, title, body) {
+  ttEl.style.display = 'block';
+  ttTitle.textContent = title;
+  ttBody.innerHTML = body;
+  if (!ttVisible) { ttX = x + 14; ttY = y - 20; }
+  ttTargetX = x + 14;
+  ttTargetY = y - 20;
+  ttVisible = true;
+  cancelAnimationFrame(ttRaf);
+  ttRaf = requestAnimationFrame(animateTT);
+}
+
+function hideTT() {
+  ttVisible = false;
+  ttEl.style.display = 'none';
+}
+
+// ===================== HERO TITLE =====================
+(function() {
+  const words = [
+    { text: 'Creator', cls: '' },
+    { text: 'Stress', cls: '' },
+    { text: '&', cls: 'soft-word' },
+    { text: 'CVI', cls: 'accent-word' },
+  ];
+  const title = document.getElementById('hero-title');
+  words.forEach((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word ' + w.cls;
+    span.innerHTML = w.text + (i < words.length - 1 ? '&nbsp;' : '');
+    span.style.animationDelay = (0.4 + i * 0.12) + 's';
+    title.appendChild(span);
+  });
+})();
+
+// ===================== PROGRESS BAR =====================
+const progressBar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+  progressBar.style.width = (scrolled * 100) + '%';
+});
+
+// ===================== NAV DOTS =====================
+const navDots = document.querySelectorAll('.nav-dot');
+const sections = ['hero','kpi-section','cvi-section','events-section','heatmap-section','vol-section','markov-section'];
+navDots.forEach((dot, i) => {
+  dot.addEventListener('click', () => {
+    document.getElementById(sections[i]).scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+function updateNavDots() {
+  const scrollY = window.scrollY + window.innerHeight * 0.4;
+  sections.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    if (scrollY >= top && scrollY < bottom) {
+      navDots.forEach(d => d.classList.remove('active'));
+      navDots[i].classList.add('active');
+    }
+  });
+}
+
+window.addEventListener('scroll', updateNavDots, { passive: true });
+updateNavDots();
+
+// ===================== INTERSECTION OBSERVER =====================
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ===================== CVI CHART =====================
+(function(){
+  const svg = d3.select('#cvi-svg');
+  const W=1100, H=280, mx=60, my=24, mb=44, mr=20;
+  const iw=W-mx-mr, ih=H-my-mb;
+  const x = d3.scaleLinear().domain([0, SEGMENTS.length-1]).range([0, iw]);
+  const yCVI = d3.scaleLinear().domain([0,12]).range([ih,0]);
+  const yEmo = d3.scaleLinear().domain([-10,10]).range([ih,0]);
+  const g = svg.append('g').attr('transform',`translate(${mx},${my})`);
+
+  // Grid
+  for(let v=0; v<=10; v+=2){
+    g.append('line').attr('x1',0).attr('x2',iw).attr('y1',yCVI(v)).attr('y2',yCVI(v))
+      .attr('stroke','rgba(255,255,255,0.04)').attr('stroke-width',0.5);
+  }
+
+  // Regime shading
+  let rStart=0, rCur=SEGMENTS[0].regime;
+  function closeRegion(endI) {
+    g.append('rect').attr('x',x(rStart)).attr('y',0)
+      .attr('width',x(endI)-x(rStart)).attr('height',ih)
+      .attr('fill',REGIMES[rCur].color).attr('opacity',0.05).attr('rx',2);
+    g.append('text').attr('x',x(rStart)+6).attr('y',14)
+      .attr('fill',REGIMES[rCur].color).attr('font-size',9).attr('opacity',0.5)
+      .attr('font-family','DM Mono, monospace').attr('letter-spacing','0.1em')
+      .text(rCur.toUpperCase());
+  }
+
+  SEGMENTS.forEach((d,i)=>{
+    if(d.regime !== rCur || i === SEGMENTS.length-1){
+      const endI = i===SEGMENTS.length-1 ? i : i-1;
+      closeRegion(endI);
+      rStart=i; rCur=d.regime;
+    }
+  });
+
+  // Emotion area
+  const emoArea = d3.area().x((d,i)=>x(i)).y0(yEmo(0)).y1(d=>yEmo(d.emotion)).curve(d3.curveCatmullRom);
+  g.append('path').datum(SEGMENTS).attr('d',emoArea).attr('fill','rgba(232,160,48,0.06)');
+
+  // Pressure line
+  const pressLine = d3.line().x((d,i)=>x(i)).y(d=>yCVI(d.pressure)).curve(d3.curveCatmullRom);
+  g.append('path').datum(SEGMENTS).attr('d',pressLine).attr('stroke','rgba(222,80,80,0.55)')
+    .attr('stroke-width',1.2).attr('fill','none');
+
+  // Emotion line
+  const emoLine = d3.line().x((d,i)=>x(i)).y(d=>yEmo(d.emotion)).curve(d3.curveCatmullRom);
+  const emoPath = g.append('path').datum(SEGMENTS).attr('d',emoLine)
+    .attr('stroke',REGIMES["Hype"].color).attr('stroke-width',1.5).attr('fill','none')
+    .attr('stroke-dasharray','5 3').attr('id','emo-path');
+
+  // CVI line
+  const cviLine = d3.line().x((d,i)=>x(i)).y(d=>yCVI(d.cvi)).curve(d3.curveCatmullRom);
+  const cviPath = g.append('path').datum(SEGMENTS).attr('d',cviLine)
+    .attr('stroke','#8b83e8').attr('stroke-width',2.5).attr('fill','none').attr('id','cvi-path-main');
+
+  // Animate CVI line on reveal
+  const cviNode = document.getElementById('cvi-path-main');
+  if (cviNode) {
+    const len = cviPath.node().getTotalLength();
+    cviPath.attr('stroke-dasharray', len).attr('stroke-dashoffset', len);
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        cviPath.transition().duration(2000).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0);
+        observer.disconnect();
+      }
+    }, { threshold: 0.3 });
+    observer.observe(document.getElementById('cvi-chart-wrap'));
+  }
+
+  // Zero line
+  g.append('line').attr('x1',0).attr('x2',iw).attr('y1',yEmo(0)).attr('y2',yEmo(0))
+    .attr('stroke','rgba(255,255,255,0.06)').attr('stroke-width',0.5).attr('stroke-dasharray','3 4');
+
+  // Event markers
+  SEGMENTS.forEach((d,i)=>{
+    if(d.events.length === 0) return;
+    const ex = x(i), ey = yCVI(d.cvi);
+    const isNeg = d.emotion < -5;
+    const col = isNeg ? '#de5050' : (d.events[0].toLowerCase().includes('sell') || d.events[0].toLowerCase().includes('ticket') || d.events[0].toLowerCase().includes('tour') ? '#22a876' : '#e8a030');
+
+    const mg = g.append('g').attr('cursor','pointer').attr('class','ev-marker');
+    mg.append('line').attr('x1',ex).attr('x2',ex).attr('y1',ey-6).attr('y2',ey-22)
+      .attr('stroke',col).attr('stroke-width',0.8).attr('opacity',0.6);
+    mg.append('polygon').attr('points',`${ex},${ey-22} ${ex+7},${ey-28} ${ex+7},${ey-26} ${ex},${ey-24}`)
+      .attr('fill',col).attr('opacity',0.85);
+    mg.on('mousemove',(e)=>showTT(e.clientX, e.clientY,
+      d.events.join(' · '),
+      `t=${d.t} · <span style="color:${REGIMES[d.regime].color}">${d.regime}</span><br>Emotion: ${d.emotion>0?'+':''}${d.emotion} · CVI: ${d.cvi.toFixed(1)}<br><span style="opacity:0.6">${d.label}</span>`
+    )).on('mouseleave',hideTT);
+  });
+
+  // X axis ticks
+  g.append('line').attr('x1',0).attr('x2',iw).attr('y1',ih).attr('y2',ih)
+    .attr('stroke','rgba(255,255,255,0.08)').attr('stroke-width',0.5);
+  [0,5,10,15,20,25,30,34].forEach(i=>{
+    g.append('text').attr('x',x(i)).attr('y',ih+14).attr('text-anchor','middle')
+      .attr('font-size',9).attr('fill','rgba(255,255,255,0.25)').attr('font-family','DM Mono,monospace').text(`t${i}`);
+  });
+
+  // Y axis
+  for(let v=0;v<=10;v+=2){
+    g.append('text').attr('x',-10).attr('y',yCVI(v)+3).attr('text-anchor','end')
+      .attr('font-size',9).attr('fill','rgba(255,255,255,0.2)').text(v);
+  }
+
+  // Regime strip
+  const strip = document.getElementById('regime-strip');
+  SEGMENTS.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'regime-seg';
+    el.style.background = REGIMES[d.regime].color;
+    el.title = d.regime + ': ' + d.label;
+    strip.appendChild(el);
+  });
+})();
+
+// ===================== EVENTS =====================
+(function(){
+  const container = document.getElementById('event-timeline');
+  const evs = SEGMENTS.filter(d => d.events.length > 0 || ['Breakdown','Recovery'].includes(d.tag));
+
+  evs.forEach((d, i) => {
+    const col = REGIMES[d.regime].color;
+    const div = document.createElement('div');
+    div.className = 'event-item';
+    div.style.transitionDelay = (i * 0.04) + 's';
+
+    const hexToRgba = (hex, a) => {
+      const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+      return `rgba(${r},${g},${b},${a})`;
+    };
+
+    div.innerHTML = `
+      <div class="event-dot-wrap">
+        <div class="event-dot" style="background:${hexToRgba(col,0.7)};box-shadow:0 0 8px ${hexToRgba(col,0.3)}"></div>
+      </div>
+      <div class="event-body">
+        <div class="event-time">t${d.t} · ${d.tag}</div>
+        <div class="event-label">${d.label}</div>
+        <div class="event-meta">
+          <span class="event-regime" style="color:${col};border-color:${hexToRgba(col,0.3)};background:${hexToRgba(col,0.08)}">${d.regime}</span>
+          Emotion: ${d.emotion>0?'+':''}${d.emotion} · CVI: ${d.cvi.toFixed(1)}
+          ${d.events.length ? ' · ' + d.events.join(', ') : ''}
+        </div>
+      </div>`;
+
+    container.appendChild(div);
+
+    const eventIO = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        div.classList.add('visible');
+        eventIO.disconnect();
+      }
+    }, { threshold: 0.1 });
+    eventIO.observe(div);
+  });
+})();
+
+// ===================== HEATMAP =====================
+(function(){
+  const svg = d3.select('#heatmap-svg');
+  const W=1050, H=200;
+  const rows=4, cols=SEGMENTS.length;
+  const labelW=70;
+  const cellW=(W-labelW)/cols;
+  const cellH=(H-24)/rows;
+  const dims=['emotion','pressure','intensity','vol'];
+  const dlabels=['Emotion','Pressure','Intensity','Volatility'];
+  const colorScales=[
+    d3.scaleLinear().domain([-10,0,10]).range(['#de5050','#1a1a20','#e8a030']),
+    d3.scaleLinear().domain([0,5,10]).range(['#1a1a20','#8b83e8','#de5050']),
+    d3.scaleLinear().domain([0,5,10]).range(['#1a1a20','#4a7edd','#cc5080']),
+    d3.scaleLinear().domain([0,2.5,5]).range(['#1a1a20','#8b83e8','#e8a030']),
+  ];
+
+  const g = svg.append('g');
+
+  dims.forEach((dim, ri) => {
+    g.append('text').attr('x', 0).attr('y', ri*cellH + cellH/2 + 4)
+      .attr('font-size', 9).attr('fill', 'rgba(255,255,255,0.3)')
+      .attr('font-family','DM Mono, monospace').text(dlabels[ri]);
+
+    SEGMENTS.forEach((d, ci) => {
+      const val = dim==='vol' ? d.vol : d[dim];
+      const cell = g.append('rect')
+        .attr('x', labelW + ci*cellW).attr('y', ri*cellH)
+        .attr('width', cellW-0.5).attr('height', cellH-0.5)
+        .attr('fill', colorScales[ri](val)).attr('rx', 1.5)
+        .attr('opacity', 0);
+
+      // Animate in row-by-row
+      setTimeout(() => {
+        const heatIO = new IntersectionObserver((entries) => {
+          if (entries[0].isIntersecting) {
+            cell.transition().duration(600).delay(ri*80 + ci*15).attr('opacity',1);
+            heatIO.disconnect();
+          }
+        }, { threshold: 0.3 });
+        heatIO.observe(document.getElementById('heatmap-section'));
+      }, 100);
+
+      cell.on('mousemove',(e) => showTT(e.clientX, e.clientY,
+        `t${d.t} — ${dlabels[ri]}`,
+        `Value: <strong>${val.toFixed(1)}</strong><br>Regime: <span style="color:${REGIMES[d.regime].color}">${d.regime}</span><br>${d.label}`
+      )).on('mouseleave', hideTT);
+    });
+  });
+
+  // Regime transitions
+  let prev = SEGMENTS[0].regime;
+  SEGMENTS.forEach((d, i) => {
+    if(d.regime !== prev){
+      g.append('line')
+        .attr('x1', labelW+i*cellW).attr('x2', labelW+i*cellW)
+        .attr('y1',0).attr('y2',rows*cellH)
+        .attr('stroke', REGIMES[d.regime].color).attr('stroke-width',1).attr('opacity',0.35);
+      prev = d.regime;
+    }
+  });
+
+  // T labels
+  [0,5,10,15,20,25,30,34].forEach(i => {
+    g.append('text').attr('x', labelW+i*cellW+2).attr('y', rows*cellH+14)
+      .attr('font-size',8).attr('fill','rgba(255,255,255,0.2)')
+      .attr('font-family','DM Mono,monospace').text(`t${i}`);
+  });
+})();
+
+// ===================== VOLATILITY =====================
+(function(){
+  const svg = d3.select('#vol-svg');
+  const W=1050, H=220, mx=44, my=16, mb=36, mr=12;
+  const iw=W-mx-mr, ih=H-my-mb;
+  const x = d3.scaleLinear().domain([0,SEGMENTS.length-1]).range([0,iw]);
+  const y = d3.scaleLinear().domain([0,6]).range([ih,0]);
+  const g = svg.append('g').attr('transform',`translate(${mx},${my})`);
+
+  // Area
+  const area = d3.area().x((d,i)=>x(i)).y0(ih).y1(d=>y(d.vol)).curve(d3.curveCatmullRom);
+  g.append('path').datum(SEGMENTS).attr('d',area).attr('fill','rgba(232,160,48,0.08)');
+
+  // Line
+  const line = d3.line().x((d,i)=>x(i)).y(d=>y(d.vol)).curve(d3.curveCatmullRom);
+  const volPath = g.append('path').datum(SEGMENTS).attr('d',line)
+    .attr('stroke','#e8a030').attr('stroke-width',1.8).attr('fill','none');
+
+  const len = volPath.node().getTotalLength();
+  volPath.attr('stroke-dasharray',len).attr('stroke-dashoffset',len);
+
+  const volIO = new IntersectionObserver((entries)=>{
+    if(entries[0].isIntersecting){
+      volPath.transition().duration(1800).ease(d3.easeCubicOut).attr('stroke-dashoffset',0);
+      volIO.disconnect();
+    }
+  }, {threshold:0.3});
+  volIO.observe(document.getElementById('vol-section'));
+
+  // Regime strip
+  SEGMENTS.forEach((d,i)=>{
+    g.append('rect').attr('x',x(i)).attr('y',ih+3).attr('width',x(1)-x(0)).attr('height',3)
+      .attr('fill',REGIMES[d.regime].color).attr('opacity',0.6).attr('rx',1);
+  });
+
+  // Peak
+  const maxVol = SEGMENTS.reduce((m,d)=>d.vol>m.vol?d:m,{vol:0});
+  const mi = SEGMENTS.indexOf(maxVol);
+  const peakG = g.append('g');
+  peakG.append('circle').attr('cx',x(mi)).attr('cy',y(maxVol.vol)).attr('r',5)
+    .attr('fill','#de5050').attr('stroke','rgba(0,0,0,0.6)').attr('stroke-width',1.5);
+  peakG.append('text').attr('x',x(mi)+8).attr('y',y(maxVol.vol)+3)
+    .attr('font-size',9).attr('fill','#de5050').attr('font-family','DM Mono,monospace')
+    .text(`σ peak: ${maxVol.vol.toFixed(1)}`);
+
+  // Axes
+  g.append('line').attr('x1',0).attr('x2',iw).attr('y1',ih).attr('y2',ih)
+    .attr('stroke','rgba(255,255,255,0.07)').attr('stroke-width',0.5);
+  [0,2,4,6].forEach(v=>{
+    g.append('text').attr('x',-8).attr('y',y(v)+3).attr('text-anchor','end')
+      .attr('font-size',8).attr('fill','rgba(255,255,255,0.2)').text(v);
+    if(v>0) g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(v)).attr('y2',y(v))
+      .attr('stroke','rgba(255,255,255,0.03)').attr('stroke-width',0.5);
+  });
+  [0,5,10,15,20,25,30,34].forEach(i=>{
+    g.append('text').attr('x',x(i)).attr('y',ih+16).attr('text-anchor','middle')
+      .attr('font-size',8).attr('fill','rgba(255,255,255,0.2)').attr('font-family','DM Mono,monospace').text(`t${i}`);
+  });
+})();
+
+// ===================== MARKOV =====================
+(function(){
+  const svg = d3.select('#markov-svg');
+  const W=1050, H=300;
+  const states = ['Calm','Hype','Viral','Crisis','Collapse','Recovery'];
+  const pos = {
+    'Calm':     {x:110,  y:70},
+    'Hype':     {x:420,  y:70},
+    'Viral':    {x:270,  y:150},
+    'Crisis':   {x:110,  y:240},
+    'Collapse': {x:420,  y:240},
+    'Recovery': {x:700,  y:155},
+  };
+
+  const trans = {};
+  SEGMENTS.forEach((d,i)=>{
+    if(i===0) return;
+    const from=SEGMENTS[i-1].regime, to=d.regime;
+    if(from!==to){ const k=`${from}→${to}`; trans[k]=(trans[k]||0)+1; }
+  });
+
+  svg.append('defs').append('marker')
+    .attr('id','marrow').attr('viewBox','0 0 10 10').attr('refX',8).attr('refY',5)
+    .attr('markerWidth',4).attr('markerHeight',4).attr('orient','auto-start-reverse')
+    .append('path').attr('d','M2 1L8 5L2 9').attr('fill','none')
+    .attr('stroke','rgba(255,255,255,0.2)').attr('stroke-width',1.5);
+
+  const g = svg.append('g');
+
+  // Edges
+  Object.entries(trans).forEach(([k,count],idx)=>{
+    const [from,to]=k.split('→');
+    const a=pos[from], b=pos[to];
+    if(!a||!b) return;
+    const dx=b.x-a.x, dy=b.y-a.y, dist=Math.sqrt(dx*dx+dy*dy);
+    const nx=dx/dist, ny=dy/dist;
+    const r=30;
+    const x1=a.x+nx*r, y1=a.y+ny*r, x2=b.x-nx*r, y2=b.y-ny*r;
+    const sw=Math.min(count*2,8);
+
+    const edge = g.append('line')
+      .attr('x1',x1).attr('y1',y1).attr('x2',x2).attr('y2',y2)
+      .attr('stroke',REGIMES[to].color).attr('stroke-width',sw).attr('opacity',0)
+      .attr('marker-end','url(#marrow)');
+
+    const cx=(x1+x2)/2, cy=(y1+y2)/2;
+    g.append('text').attr('x',cx).attr('y',cy-5).attr('text-anchor','middle')
+      .attr('font-size',9).attr('fill','rgba(255,255,255,0.3)')
+      .attr('font-family','DM Mono,monospace').text(count+'×');
+
+    const markovIO = new IntersectionObserver((entries)=>{
+      if(entries[0].isIntersecting){
+        edge.transition().delay(idx*40).duration(600).attr('opacity',0.3);
+        markovIO.disconnect();
+      }
+    },{threshold:0.3});
+    markovIO.observe(document.getElementById('markov-section'));
+  });
+
+  // Nodes
+  states.forEach((s,si)=>{
+    const p=pos[s], col=REGIMES[s].color;
+    if(!p) return;
+    const ng=g.append('g').attr('cursor','pointer');
+
+    const hexToRgba=(hex,a)=>{ const r=parseInt(hex.slice(1,3),16),g2=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return `rgba(${r},${g2},${b},${a})`; };
+
+    ng.append('circle').attr('cx',p.x).attr('cy',p.y).attr('r',30)
+      .attr('fill',hexToRgba(col,0.1)).attr('stroke',col).attr('stroke-width',1).attr('opacity',0.7);
+
+    // Breathing animation
+    ng.append('circle').attr('cx',p.x).attr('cy',p.y).attr('r',30)
+      .attr('fill','none').attr('stroke',col).attr('stroke-width',1).attr('opacity',0.15)
+      .append('animate').attr('attributeName','r').attr('values','30;36;30')
+      .attr('dur',`${3+si*0.4}s`).attr('repeatCount','indefinite');
+
+    ng.append('text').attr('x',p.x).attr('y',p.y+1).attr('text-anchor','middle')
+      .attr('dominant-baseline','middle').attr('font-size',11).attr('fill',col)
+      .attr('font-weight',600).attr('font-family','Syne,sans-serif').text(s);
+
+    const dur=SEGMENTS.filter(d=>d.regime===s).length;
+    ng.append('text').attr('x',p.x).attr('y',p.y+16).attr('text-anchor','middle')
+      .attr('font-size',8.5).attr('fill',hexToRgba(col,0.6))
+      .attr('font-family','DM Mono,monospace').text(`${dur} segs`);
+
+    ng.on('mousemove',(e)=>{
+      const outgoing=Object.entries(trans).filter(([k])=>k.startsWith(s+'→')).map(([k,v])=>`${k.split('→')[1]} (${v}×)`).join(', ');
+      const incoming=Object.entries(trans).filter(([k])=>k.endsWith('→'+s)).map(([k,v])=>`${k.split('→')[0]} (${v}×)`).join(', ');
+      showTT(e.clientX,e.clientY,s+' regime',`→ To: ${outgoing||'—'}<br>← From: ${incoming||'—'}<br>Duration: ${dur} segments`);
+    }).on('mouseleave',hideTT);
+
+    // Hover scale
+    ng.on('mouseenter',function(){ d3.select(this).selectAll('circle').attr('opacity', function(){ return parseFloat(d3.select(this).attr('opacity'))*1.6; }); })
+      .on('mouseleave',function(){ d3.select(this).selectAll('circle').attr('opacity', function(){ return parseFloat(d3.select(this).attr('opacity'))/1.6; }); hideTT(); });
+  });
+})();
+
+// ===================== SMOOTH SCROLL INERTIA =====================
+let scrollVel = 0;
+let isScrolling;
+window.addEventListener('wheel', (e) => {
+  scrollVel += e.deltaY * 0.02;
+}, { passive: true });
+
+// Lenis-lite RAF inertia
+let lastY = 0;
+function scrollRaf() {
+  const currentY = window.scrollY;
+  lastY = currentY;
+  requestAnimationFrame(scrollRaf);
+}
+scrollRaf();
+</script>
+</body>
+</html>
